@@ -1,0 +1,136 @@
+//@version=5
+// ============================================================
+// Mr.T 風格 SnR（黃金）— TradingView 策略框架
+// 規則來源：YouTube「投機實驗室」影片整理（非官方）
+// 重點：只看收盤價的 A/V pivot + 吞沒關鍵位 + 空檔 + 假突破進場
+// 注意：這是「可回測框架」，不是保證獲利；參數要自己优化
+// 建議：掛在 XAUUSD 30m（方向）或 5m（進場較細）；先跑 1-2 年含成本
+// ============================================================
+strategy("Mr.T SnR Gold (framework)", overlay=true, initial_capital=10000,
+     commission_type=strategy.commission.cash_per_contract, commission_value=0,
+     slippage=2, calc_on_every_tick=false)
+
+// ---------- Inputs ----------
+pivLen    = input.int(3, "Pivot 左右 K 數", minval=1, tooltip="只看收盤價的轉折；3 代表左右各 3 根確認")
+riskPct   = input.float(2.0, "每筆風險 %", minval=0.1, step=0.1)
+stopUSD   = input.float(2.5, "停損距離（美元）", minval=0.3, step=0.1, tooltip="金價 2-3 美元，依波動調整")
+partialR  = input.float(2.5, "部分止盈（R 倍）", minval=1.0, step=0.1)
+minGapATR = input.float(1.0, "空檔最小距離（ATR 倍）", minval=0.0, step=0.1, tooltip="離開關鍵位後至少要走的距離，第一次回來才做")
+bufUSD    = input.float(0.2, "停損緩衝（美元）", minval=0.0, step=0.1)
+showLevels= input.bool(true, "畫出關鍵位")
+
+atr = ta.atr(14)
+
+// ---------- 收盤價 Pivot（A 頂 / V 底） ----------
+ph = ta.pivothigh(close, pivLen, pivLen)
+pl = ta.pivotlow(close, pivLen, pivLen)
+
+var float keyR = na          // 上方關鍵位（阻力）
+var float keyS = na          // 下方關鍵位（支撐）
+var int   barR = na
+var int   barS = na
+var bool  usedR = false
+var bool  usedS = false
+var int   bias = 0           // 1=多, -1=空
+
+// 吞沒判斷：pivot 那根被下一根吞掉（收盤穿過它的開盤）
+bearEng(p) =>
+    close[p-1] < open[p] and open[p-1] >= close[p]
+
+bullEng(p) =>
+    close[p-1] > open[p] and open[p-1] <= close[p]
+
+// 關鍵位：優先「下一根吞沒」，否則「第二根才破」（Gap 位）
+if not na(ph)
+    lvl = float(na)
+    if bearEng(pivLen)
+        lvl := open[pivLen-1]
+    else if bearEng(pivLen-1)
+        lvl := open[pivLen-2]
+    if not na(lvl)
+        keyR := lvl
+        barR := bar_index - pivLen
+        usedR := false
+
+if not na(pl)
+    lvl2 = float(na)
+    if bullEng(pivLen)
+        lvl2 := open[pivLen-1]
+    else if bullEng(pivLen-1)
+        lvl2 := open[pivLen-2]
+    if not na(lvl2)
+        keyS := lvl2
+        barS := bar_index - pivLen
+        usedS := false
+
+// ---------- 方向：收盤突破關鍵位才轉向 ----------
+if not na(keyR) and close > keyR
+    bias := 1
+if not na(keyS) and close < keyS
+    bias := -1
+
+// ---------- 空檔：離開關鍵位後走過的距離 ----------
+gapUp = 0.0
+if not na(keyS) and not na(barS)
+    mx = keyS
+    for i = 0 to math.min(bar_index - barS, 300)
+        mx := math.max(mx, high[i])
+    gapUp := mx - keyS
+
+gapDn = 0.0
+if not na(keyR) and not na(barR)
+    mn = keyR
+    for i = 0 to math.min(bar_index - barR, 300)
+        mn := math.min(mn, low[i])
+    gapDn := keyR - mn
+
+// ---------- 進場：回測關鍵位 + 假突破收回 ----------
+longSig  = bias == 1  and not na(keyS) and not usedS and low <= keyS and close > keyS and gapUp >= minGapATR*atr
+shortSig = bias == -1 and not na(keyR) and not usedR and high >= keyR and close < keyR and gapDn >= minGapATR*atr
+
+// 部位：以停損距離換算（黃金 1 手 = 100 盎司，$1 = $100）
+qty = math.max(0.01, math.round((strategy.equity * riskPct/100) / (stopUSD * 100) * 100) / 100)
+
+var float stopL = na
+var float stopS = na
+var float tpL = na
+var float tpS = na
+
+if longSig and strategy.position_size == 0
+    strategy.entry("L", strategy.long, qty=qty)
+    stopL := close - stopUSD
+    tpL   := close + partialR * stopUSD
+    usedS := true
+
+if shortSig and strategy.position_size == 0
+    strategy.entry("S", strategy.short, qty=qty)
+    stopS := close + stopUSD
+    tpS   := close - partialR * stopUSD
+    usedR := true
+
+// 出場：50% 在 2.5R，其餘用停損保護（不設死目標，讓它跑）
+if strategy.position_size > 0
+    strategy.exit("L-TP1", from_entry="L", qty_percent=50, limit=tpL, stop=stopL)
+    strategy.exit("L-RUN", from_entry="L", stop=stopL)
+if strategy.position_size < 0
+    strategy.exit("S-TP1", from_entry="S", qty_percent=50, limit=tpS, stop=stopS)
+    strategy.exit("S-RUN", from_entry="S", stop=stopS)
+
+// 方向反轉就平倉
+if bias == -1 and strategy.position_size > 0
+    strategy.close("L", comment="bias flip")
+if bias == 1 and strategy.position_size < 0
+    strategy.close("S", comment="bias flip")
+
+// ---------- 畫圖 ----------
+plot(showLevels ? keyR : na, "Key Resistance", color.new(color.red, 0), 1, plot.style_linebr)
+plot(showLevels ? keyS : na, "Key Support",    color.new(color.green, 0), 1, plot.style_linebr)
+bgcolor(bias == 1 ? color.new(color.teal, 92) : bias == -1 ? color.new(color.maroon, 92) : na)
+plotshape(longSig,  "Long",  shape.triangleup,   location.belowbar, color.green, size=size.small)
+plotshape(shortSig, "Short", shape.triangledown, location.abovebar, color.red,   size=size.small)
+
+// ---------- 提醒 ----------
+// 1) 這是影片規則的「近似版」：Pine 無法完全複製 1 分鐘假突破與手動分批。
+// 2) 建議先在同一個品種（XAUUSD）跑 2 年、含點差/滑價，看 PF、勝率、期望值、最大回撤。
+// 3) 若 PF < 1.2 或最大回撤過大，代表這個濾網在你的資料上沒有優勢，不要實盤。
+// 4) 影片的「1000 倍」是極端風險下的結果，不可當預期報酬。
