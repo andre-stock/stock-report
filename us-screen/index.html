@@ -39,7 +39,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#1c2431}
 .ivb{display:inline-block;background:#232a33;border:1px solid #2a2f37;color:#c9d1d9;border-radius:5px;padding:4px 10px;font-size:12px;cursor:pointer;text-decoration:none}
 .ivb.on{background:#2d6cdf;border-color:#2d6cdf;color:#fff;font-weight:600}
 @media(max-width:600px){#chartbox{height:380px}}
-.levels{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#c9d1d9;margin:4px 0 8px}.levels b{color:#fff}.levels .up{color:#f6465d}.levels .dn{color:#0ecb81}</style></head><body>
+.levels{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#c9d1d9;margin:4px 0 8px}.levels b{color:#fff}.levels .up{color:#f6465d}.levels .dn{color:#0ecb81}#inlinerow>td{border:none;padding:4px 0}#chartwrap{margin:6px 0}</style></head><body>
 <h1>美股篩選器</h1>
 <div class="nav"><a href="../">← 首頁</a><a href="../tw/">台股日報</a><a href="../us/">美股日報</a><a href="../screen/">台股篩選</a><a href="../heat/">族群／雷達</a><a class="act">美股篩選</a></div>
 <div class="sub" id="meta">載入中…</div>
@@ -323,6 +323,7 @@ function showLevels(code){
   });
 }
 function showChart(code){
+  mountPanelByCode(code);
   var arr=(DATA&&DATA.stocks)?DATA.stocks:[];
   var s=null; for(var i=0;i<arr.length;i++){ if(arr[i].c===code){ s=arr[i]; break; } }
   if(!s) s={c:code,n:""};
@@ -333,6 +334,14 @@ function showChart(code){
   el("tvlink").href="https://www.tradingview.com/chart/?symbol="+encodeURIComponent(tvSym(code));
   renderTV(tvSym(code));
   try{ el("chartwrap").scrollIntoView({behavior:"smooth",block:"nearest"}); }catch(e){}
+}
+function mountPanelByCode(code){
+  var tr=document.querySelector("tr[data-c='"+code+"']"); if(!tr) return;
+  var old=document.getElementById("inlinerow"); if(old) old.remove();
+  var panel=document.getElementById("chartwrap"); if(!panel) return;
+  var row=document.createElement("tr"); row.id="inlinerow";
+  var td=document.createElement("td"); td.colSpan=99; td.appendChild(panel);
+  row.appendChild(td); tr.parentNode.insertBefore(row, tr.nextSibling);
 }
 function hideChart(){ el("chartwrap").style.display="none"; el("chartbox").innerHTML=""; CURCODE=null; }
 function setIv(iv,btn){
