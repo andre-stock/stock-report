@@ -108,6 +108,7 @@ const CONDS=[
  {id:"brev",g:"組合配方",t:"低檔轉強（反轉初升）",u:"",d:0,num:0,cmp:"==",v:s=>0,f:s=>!!s.brev},
  {id:"tweak",g:"組合配方",t:"高檔轉弱（頭部警訊）",u:"",d:0,num:0,cmp:"==",v:s=>0,f:s=>!!s.tweak},
  {id:"bear",g:"組合配方",t:"空頭排列（跌破 5／10／20MA）",u:"",d:0,num:0,cmp:"==",v:s=>0,f:s=>s.ma5&&s.ma10&&s.ma20&&s.px<s.ma5&&s.ma5<s.ma10&&s.ma10<s.ma20&&s.ma20up===0},
+ {id:"bull",g:"組合配方",t:"多頭排列（站上 5／10／20MA）",u:"",d:0,num:0,cmp:"==",v:s=>0,f:s=>s.ma5&&s.ma10&&s.ma20&&s.px>s.ma5&&s.ma5>s.ma10&&s.ma10>s.ma20&&s.ma20up===1},
  {id:"xgu",g:"組合配方",t:"均線轉多（10日內三金叉＋多頭排列）",u:"",d:0,num:0,cmp:"==",v:s=>0,f:s=>!!s.xgu},
  {id:"xgd",g:"組合配方",t:"均線轉空（5日內三死叉＋月線下彎）",u:"",d:0,num:0,cmp:"==",v:s=>0,f:s=>!!s.xgd},
  {id:"ma240up",g:"組合配方",t:"240均線向上穿越（5日內，日線MA54≈1H）",u:"",d:0,num:0,cmp:"==",v:s=>0,f:s=>!!s.ma240up},
