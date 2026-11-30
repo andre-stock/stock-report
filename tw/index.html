@@ -73,6 +73,7 @@ function mergeBars(bars,extra){
   return Object.keys(m).sort().map(function(k){return m[k];});
 }
 function showChart(code){
+  mountPanelByCode(code);
   var nm=""; var tr=document.querySelector("tr[data-c='"+code+"']"); if(tr&&tr.children[1]) nm=tr.children[1].textContent;
   CURCODE=code;
   el("chartwrap").style.display="block";
@@ -93,6 +94,14 @@ function showChart(code){
     else{ fetch("../data/recent.json?t="+Date.now()).then(function(r){return r.json();}).then(function(d){REC=d;go();}).catch(function(){REC={};go();}); }
   });
   try{el("chartwrap").scrollIntoView({behavior:"smooth",block:"nearest"});}catch(e){}
+}
+function mountPanelByCode(code){
+  var tr=document.querySelector("tr[data-c='"+code+"']"); if(!tr) return;
+  var old=document.getElementById("inlinerow"); if(old) old.remove();
+  var panel=document.getElementById("chartwrap"); if(!panel) return;
+  var row=document.createElement("tr"); row.id="inlinerow";
+  var td=document.createElement("td"); td.colSpan=99; td.appendChild(panel);
+  row.appendChild(td); tr.parentNode.insertBefore(row, tr.nextSibling);
 }
 function hideChart(){stopLive();el("chartwrap").style.display="none";el("chartbox").innerHTML="";if(LCCHART){try{LCCHART.remove();}catch(e){}LCCHART=null;}CURCODE=null;}
 function setIv(iv,b){CURIV=iv;var a=document.querySelectorAll(".ivb[data-iv]");for(var i=0;i<a.length;i++)a[i].className="ivb"+(a[i]===b?" on":"");if(CURCODE)showChart(CURCODE);}
