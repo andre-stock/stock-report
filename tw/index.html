@@ -97,8 +97,8 @@ function showChart(code){
 }
 function mountPanelByCode(code){
   var tr=document.querySelector("tr[data-c='"+code+"']"); if(!tr) return;
-  var old=document.getElementById("inlinerow"); if(old) old.remove();
   var panel=document.getElementById("chartwrap"); if(!panel) return;
+  var old=document.getElementById("inlinerow"); if(old) old.remove();
   var row=document.createElement("tr"); row.id="inlinerow";
   var td=document.createElement("td"); td.colSpan=99; td.appendChild(panel);
   row.appendChild(td); tr.parentNode.insertBefore(row, tr.nextSibling);
