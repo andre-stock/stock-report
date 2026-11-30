@@ -79,7 +79,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#1c2431}
   </div>
 </div>
 
-<div id="result"></div>
+<div id="result"></div><div id="panelhome" style="display:none"></div>
 <div id="chartwrap"><div id="chartcard">
   <div id="charthead">
     <span id="chartname">—</span><span class="tiny" id="charthint">點表格任一列即可看 K 線</span>
@@ -209,7 +209,13 @@ function pass(s,a){
   const v=c.v(s); if(v==null) return false;
   const x=a.th; return a.cmp==="<=" ? v<=x : v>=x;
 }
+function parkPanel(){
+  var p=document.getElementById("chartwrap"); if(!p) return;
+  var home=document.getElementById("panelhome"); if(!home) return;
+  home.appendChild(p); p.style.display="none";
+}
 function run(){
+  parkPanel();
   if(!DATA) return;
   try{ syncConds(); }catch(e){}
   const g=el("grp").value.trim();
