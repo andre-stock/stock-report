@@ -27,12 +27,21 @@ function renderTV(sym){
  c.appendChild(s);box.appendChild(c);
 }
 function showChart(code){
+  mountPanelByCode(code);
  var nm="";var tr=document.querySelector("tr[data-c='"+code+"']");if(tr&&tr.children[1])nm=tr.children[1].textContent;
  CURCODE=code;el("chartwrap").style.display="block";el("chartname").textContent=code+"  "+nm;
  el("charthint").textContent="美股 · TradingView（延遲約 15 分）";
  el("tvlink").href="https://www.tradingview.com/chart/?symbol="+encodeURIComponent(code);
  renderTV(code);
  try{el("chartwrap").scrollIntoView({behavior:"smooth",block:"nearest"});}catch(e){}
+}
+function mountPanelByCode(code){
+  var tr=document.querySelector("tr[data-c='"+code+"']"); if(!tr) return;
+  var old=document.getElementById("inlinerow"); if(old) old.remove();
+  var panel=document.getElementById("chartwrap"); if(!panel) return;
+  var row=document.createElement("tr"); row.id="inlinerow";
+  var td=document.createElement("td"); td.colSpan=99; td.appendChild(panel);
+  row.appendChild(td); tr.parentNode.insertBefore(row, tr.nextSibling);
 }
 function hideChart(){el("chartwrap").style.display="none";el("chartbox").innerHTML="";CURCODE=null;}
 function setIv(iv,b){CURIV=iv;var a=document.querySelectorAll(".ivb[data-iv]");for(var i=0;i<a.length;i++)a[i].className="ivb"+(a[i]===b?" on":"");if(CURCODE)showChart(CURCODE);}
